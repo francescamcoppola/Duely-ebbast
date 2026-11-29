@@ -36,23 +36,36 @@ final class AppRouter {
 
 /// Receives notification taps (also on a cold launch) and shows banners while the app is open.
 /// `nonisolated` + stateless, so it's safely `Sendable` and its conformance isn't tied to the main actor.
+///
+/// Uses the completion-handler variants on purpose, NOT the `async` ones: with `async`, Swift calls the
+/// system's completion handler from a background thread once the method returns, and UIKit then updates
+/// the state-restoration snapshot off the main thread and crashes
+/// (`-[UIApplication _updateSnapshotAndStateRestorationWithAction:windowScene:]`).
+/// Always call the completion handler on the main thread.
 nonisolated final class NotificationCoordinator: NSObject, UNUserNotificationCenterDelegate, Sendable {
     static let shared = NotificationCoordinator()
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        DispatchQueue.main.async {
+            completionHandler([.banner, .list, .sound])
+        }
     }
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let identifier = response.notification.request.identifier
-        await MainActor.run {
-            AppRouter.shared.handleNotification(identifier: identifier)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                AppRouter.shared.handleNotification(identifier: identifier)
+            }
+            completionHandler()
         }
     }
 }
