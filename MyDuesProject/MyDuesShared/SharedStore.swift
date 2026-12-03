@@ -1,12 +1,10 @@
 //
 //  SharedStore.swift
-//  MyDues (app, widgets, Screen Time monitor)
+//  MyDues (app, widgets)
 //
 //  Data the app shares with its extensions through the App Group container. The extensions
 //  never open the app's database: the app writes small, ready-to-show snapshots here.
 //  • `WidgetSnapshot`: upcoming payments and the monthly total, for the widgets.
-//  • `UsageLinks`: which app each subscription is linked to in Screen Time, and the days it was
-//    used, written by the Screen Time monitor.
 //
 
 import Foundation
@@ -91,60 +89,5 @@ nonisolated struct WidgetSnapshot: Codable, Sendable {
 
     func format(_ amount: Decimal) -> String {
         amount.formatted(.currency(code: currencyCode).locale(locale))
-    }
-}
-
-// MARK: - Screen Time
-
-/// A subscription linked to an app in Screen Time.
-nonisolated struct UsageLink: Codable, Sendable {
-    /// `FamilyActivitySelection`, encoded by the app. Opaque: only Screen Time can read which app it is.
-    var selection: Data
-    var name: String
-    /// Notification texts in the app's language, ready for the monitor.
-    var unusedTitle: String
-    var unusedBody: String
-    var linkedOn: Date
-}
-
-nonisolated enum UsageLinks {
-    private static let linksKey = "usageLinks"
-    private static let daysKey = "usageDays"
-    private static let notifiedKey = "usageNotified"
-
-    /// Usage key (stored on the subscription) → link.
-    static var all: [String: UsageLink] {
-        get { SharedStore.load([String: UsageLink].self, key: linksKey) ?? [:] }
-        set { SharedStore.save(newValue, key: linksKey) }
-    }
-
-    /// Days (start of day) each linked app was used for at least the monitor's threshold.
-    static var usedDays: [String: [Date]] {
-        get { SharedStore.load([String: [Date]].self, key: daysKey) ?? [:] }
-        set { SharedStore.save(newValue, key: daysKey) }
-    }
-
-    static func recordUse(key: String, on date: Date = .now, calendar: Calendar = .current) {
-        let day = calendar.startOfDay(for: date)
-        var days = usedDays
-        var list = days[key] ?? []
-        if !list.contains(day) { list.append(day) }
-        // A couple of months is plenty for weekly check-ins and insights.
-        days[key] = Array(list.sorted().suffix(70))
-        usedDays = days
-    }
-
-    static func lastUse(key: String) -> Date? { usedDays[key]?.max() }
-
-    /// Was the app used on any day of the 7 starting at `weekStart`?
-    static func wasUsed(key: String, inWeekStarting weekStart: Date, calendar: Calendar = .current) -> Bool {
-        guard let end = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: weekStart)) else { return false }
-        return (usedDays[key] ?? []).contains { $0 >= calendar.startOfDay(for: weekStart) && $0 < end }
-    }
-
-    /// When the "you haven't used it" notification was last sent, so it goes out at most weekly.
-    static var lastNotified: [String: Date] {
-        get { SharedStore.load([String: Date].self, key: notifiedKey) ?? [:] }
-        set { SharedStore.save(newValue, key: notifiedKey) }
     }
 }

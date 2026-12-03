@@ -219,7 +219,8 @@ final class Subscription {
     /// The cancellation page found for a service not in the catalog, remembered so the next tap
     /// opens it straight away. Cleared when the name changes.
     var cancelURL: String?
-    /// Identifies this subscription's Screen Time link (`UsageLinks`) once it's linked to an app.
+    /// Was the key of this subscription's Screen Time link. Screen Time has been removed; the
+    /// property stays only because it's part of the SwiftData/CloudKit schema.
     var usageKey: String?
     /// Last payment of a plan paid in installments (a phone, a loan). `nil` = renews until deleted.
     var lastPaymentDate: Date?

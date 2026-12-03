@@ -27,7 +27,6 @@ struct RootTabView: View {
     @AppStorage(CheckInKeys.minutes) private var checkInMinutes = CheckInSchedule.defaultMinutes
     @AppStorage(CheckInKeys.paymentRemindersEnabled) private var paymentRemindersEnabled = true
     @AppStorage(OnboardingKeys.monthlyBudget) private var budgetString = ""
-    @State private var screenTime = ScreenTimeService.shared
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
@@ -65,10 +64,8 @@ struct RootTabView: View {
             // Picks up a permission change made in the Settings app, and tops up reminders.
             if phase == .active {
                 Task { await rescheduleNotifications() }
-                syncScreenTime()
             }
         }
-        .task { syncScreenTime() }
     }
 
     private var isReviewingOnboardingScan: Binding<Bool> {
@@ -77,18 +74,6 @@ struct RootTabView: View {
         } set: { isPresented in
             if !isPresented, case .review = emailImport.phase { emailImport.dismissReview() }
         }
-    }
-
-    /// Screen Time: refreshes permission, forgets deleted subscriptions, answers the finished
-    /// week when every subscription is tracked.
-    private func syncScreenTime() {
-        guard FeatureFlags.screenTime else { return }
-        screenTime.refreshStatus()
-        screenTime.pruneLinks(keeping: subscriptions)
-        guard checkInEnabled else { return }
-        screenTime.recordFinishedWeek(subscriptions: subscriptions,
-                                      schedule: CheckInSchedule(weekday: checkInWeekday, minutes: checkInMinutes),
-                                      context: context)
     }
 
     /// Changes whenever a value that affects the notification plan (or the widgets) changes.

@@ -13,8 +13,4 @@ nonisolated enum FeatureFlags {
     /// Import from Gmail. Off until Google verifies the app for the `gmail.readonly` scope.
     /// When turning it on, also restore the Gmail sections of docs/privacy.html and docs/index.html.
     static let emailImport = false
-
-    /// Screen Time usage tracking. Off until Apple grants the Family Controls (Distribution)
-    /// capability and it's added to MyDues.entitlements.
-    static let screenTime = false
 }

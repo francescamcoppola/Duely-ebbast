@@ -35,11 +35,7 @@ enum AppReset {
         // Gmail tokens (Keychain) and the app's access on Google's side, for every account
         await EmailImportModel.shared.disconnectAll()
 
-        // Screen Time links and the widgets' data, in the App Group
-        UsageLinks.all = [:]
-        UsageLinks.usedDays = [:]
-        UsageLinks.lastNotified = [:]
-        ScreenTimeService.shared.restartMonitoring()
+        // The widgets' data, in the App Group
         SharedStore.defaults?.removeObject(forKey: WidgetSnapshot.key)
         WidgetCenter.shared.reloadAllTimelines()
 
